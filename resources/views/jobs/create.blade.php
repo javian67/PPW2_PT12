@@ -25,6 +25,5 @@ placeholder="Gaji" class="form-control mb-2">
 mb-2">
 <button type="submit" class="btn
 btn-primary">Simpan</button>
-</form>
-</div>
+
 @endsection

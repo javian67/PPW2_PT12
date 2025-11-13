@@ -44,10 +44,51 @@ Route::get('/profile', function () {
 
 
 // Route /admin/jobs hanya bisa diakses oleh user dengan role 'admin'
-Route::get('/admin/jobs', function () {
-    return "Halaman Pengelolaan Lowongan Kerja Khusus Admin.";
-})->middleware(['auth', 'isAdmin']);
+// Route::get('/admin/jobs', function () {
+//     return "Halaman Pengelolaan Lowongan Kerja Khusus Admin.";
+// })->middleware(['auth', 'isAdmin']);
 
+
+// Route::resource('jobs',
+// JobController::class)->middleware(['auth', 'isAdmin']);
 
 Route::resource('jobs',
-JobController::class)->middleware(['auth', 'isAdmin']);
+JobController::class)->middleware(['auth', 'isAdmin'])->except(['index', 'show']);
+Route::resource('jobs',
+JobController::class)->middleware(['auth'])->only(['index', 'show']);
+
+use App\Http\Controllers\ApplicationController;
+
+Route::post('/jobs/{job}/apply',
+[ApplicationController::class, 'store'])->name('apply.store')->middleware('auth');
+
+Route::get('/jobs/{job}/applicants',
+[ApplicationController::class, 'index'])->name('applications.index')->middleware('isAdmin');
+
+Route::resource('applications',
+ApplicationController::class)->middleware(['auth', 'isAdmin'])->except(['index', 'show']);
+Route::resource('applications',
+ApplicationController::class)->middleware(['auth'])->only(['index', 'show']);
+
+
+
+
+Route::get('/admin/applicants', [ApplicationController::class, 'adminIndex'])
+    ->name('applicants.index');
+
+Route::match(['get', 'post'], '/applications/export', [ApplicationController::class, 'export'])
+    ->name('applications.export');
+
+Route::post('/jobs/import', [JobController::class,
+'import'])->name('jobs.import')->middleware('isAdmin');
+
+Route::get('/test-export', [ApplicationController::class, 'testExport']);
+
+
+Route::get('/applications/{application}/download-cv', [ApplicationController::class, 'downloadCv'])
+    ->name('applications.download-cv')
+    ->middleware(['auth', 'isAdmin']);
+
+Route::get('/jobs/import-template', [JobController::class, 'downloadTemplate'])
+    ->name('jobs.import.template')
+    ->middleware('isAdmin');

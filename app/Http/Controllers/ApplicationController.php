@@ -10,6 +10,15 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use Illuminate\Support\Facades\Storage;
+use App\Mail\JobAppliedMail;
+use Illuminate\Support\Facades\Mail;
+use App\Notifications\NewApplicationNotification;
+use App\Models\User;
+use App\Jobs\SendApplicationMailJob;
+
+// Tambahkan Mailable untuk Latihan 3
+use App\Mail\ApplicationStatusMail; 
+
 
 class ApplicationController extends Controller
 {
@@ -55,18 +64,31 @@ class ApplicationController extends Controller
 
         $cvPath = $request->file('cv')->store('cvs', 'public');
 
-        Application::create([
-            'user_id' => auth()->id(),
-            'job_id' => $jobId,
-            'cv' => $cvPath,
-            'status' => 'Pending',
+        $application = Application::create([
+        'user_id' => auth()->id(),
+        'job_id' => $jobId,
+        'cv'=> $cvPath,
+        'status' => 'pending'
+            
         ]);
+        
+        // Kirim Email Konfirmasi (via Queue)
+        dispatch(new SendApplicationMailJob($application->job,
+        auth()->user()));
 
-        return back()->with('success', 'Lamaran berhasil dikirim!');
+            
+        // Kirim Notifikasi Admin (via Notif)
+        $admin = User::where('role', 'admin')->first();
+        $admin->notify(new
+        NewApplicationNotification($application));
+
+        return back()->with('success', 'Lamaran berhasil dikirim, cek email anda');
+        
+        
     }
 
     /**
-     * Update status aplikasi
+     * Update status aplikasi (DITAMBAHKAN LOGIKA EMAIL STATUS DI SINI)
      */
     public function update(Request $request, $id)
     {
@@ -75,10 +97,21 @@ class ApplicationController extends Controller
         ]);
 
         $application = Application::findOrFail($id);
-        $application->status = $request->status;
+        $oldStatus = $application->status; // Simpan status lama
+        $newStatus = $request->status;
+        
+        $application->status = $newStatus;
         $application->save();
 
-        return redirect()->back()->with('success', 'Status pelamar berhasil diupdate!');
+        // LOGIKA BARU: Kirim Email Status jika status berubah dan bukan 'Pending'
+        if ($oldStatus !== $newStatus && in_array($newStatus, ['Accepted', 'Rejected'])) {
+            // Gunakan Mail::to()->send() secara sinkron, atau dispatch Job jika sudah dibuat
+            Mail::to($application->user->email)
+                ->send(new ApplicationStatusMail($application, $newStatus));
+        }
+
+
+        return redirect()->back()->with('success', 'Status pelamar berhasil diupdate dan email notifikasi dikirim!');
     }
 
     /**

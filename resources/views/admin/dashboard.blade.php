@@ -124,6 +124,24 @@
             </div>
         </div>
     </div>
+  @php
+    $notifications = $notifications ?? collect();
+@endphp
+
+@forelse ($notifications as $notif)
+    <div class="alert alert-info">
+        {{ $notif->data['message'] ?? 'Tidak ada pesan' }} <br>
+        <small>Pelamar: {{ $notif->data['user_name'] ?? '-' }}</small><br>
+        <small>Lowongan: {{ $notif->data['job_title'] ?? '-' }}</small><br>
+        @if(!empty($notif->data['cv']))
+            <a href="{{ url('/storage/' . $notif->data['cv']) }}" target="_blank">Download CV</a>
+        @endif
+    </div>
+@empty
+    <div class="alert alert-secondary">Belum ada notifikasi.</div>
+@endforelse
+
+
 
 
 </div>

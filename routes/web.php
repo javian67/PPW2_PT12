@@ -92,3 +92,27 @@ Route::get('/applications/{application}/download-cv', [ApplicationController::cl
 Route::get('/jobs/import-template', [JobController::class, 'downloadTemplate'])
     ->name('jobs.import.template')
     ->middleware('isAdmin');
+
+// routes/web.php
+
+// Contoh route untuk Admin mengubah status
+Route::post('/applications/{application}/status', [ApplicationController::class, 'updateStatus'])
+    ->middleware('auth', 'can:update-status'); // Sesuaikan middleware dan permissions
+
+// routes/web.php (Hapus ini setelah selesai testing)
+use App\Mail\ApplicationStatusMail;
+use App\Models\Application;
+use App\Models\User;
+
+Route::get('/mail-preview', function () {
+    // Buat objek dummy (Pastikan ID user dan job ada di DB Anda)
+    $application = Application::with('user', 'job')->first(); 
+    $status = 'Accepted'; // Ganti ke 'Rejected' untuk coba status lain
+
+    if (!$application) {
+         return "Tidak ada data aplikasi di database untuk preview.";
+    }
+
+    // Tampilkan hasil render template langsung di browser
+    return new ApplicationStatusMail($application, $status);
+});

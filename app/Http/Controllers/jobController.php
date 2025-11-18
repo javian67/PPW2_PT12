@@ -16,6 +16,7 @@ class JobController extends Controller
     {
         $jobs = Job::all();
         return view('jobs.index', compact('jobs'));
+        
     }
 
     /**
